@@ -1,29 +1,42 @@
 #include <Arduino.h>
-#include "rgb_lcd.h"
 
-rgb_lcd lcd;
-#define PIN_POT 33   
+#define PIN_ON  25
+#define PIN_SGN 26
+#define PIN_PWM 27
+#define PIN_BP1 2     // bouton rouge : sens 1
+#define PIN_BP2 12    // bouton vert  : sens 2
+#define PIN_POT 33
+
 void setup() {
-  // Initialise la liaison avec le terminal
   Serial.begin(115200);
-  Serial.printf("Liaison serie OK");
 
-  // Initialise l'écran LCD
-  Wire1.setPins(15, 5);
-  lcd.begin(16, 2, LCD_5x8DOTS, Wire1);
-    lcd.setRGB(255,0,0); 
-  lcd.printf("Potentiometre");
+  pinMode(PIN_ON, OUTPUT);
+  pinMode(PIN_SGN, OUTPUT);
+  digitalWrite(PIN_ON, LOW);          // désactivé au démarrage
+  digitalWrite(PIN_SGN, LOW);
 
+  pinMode(PIN_BP1, INPUT_PULLUP);
+  pinMode(PIN_BP2, INPUT_PULLUP);
+
+  ledcAttach(PIN_PWM, 25000, 11);
+  ledcWrite(PIN_PWM, 0);
 }
 
 void loop() {
-int val = analogRead(PIN_POT);
+  int rapportcycl = analogRead(PIN_POT) / 2;   // 0..4095 -> 0..2047
+  ledcWrite(PIN_PWM, rapportcycl);
 
-  Serial.print("POT = ");
-  Serial.printf("%4d \n",val);
+  if (digitalRead(PIN_BP1) == LOW) {
+    digitalWrite(PIN_SGN, HIGH);        // sens 1
+    digitalWrite(PIN_ON, HIGH);         // hacheur actif
+  }
+   else if (digitalRead(PIN_BP2) == LOW) {
+    digitalWrite(PIN_SGN, LOW);         // sens 2
+    digitalWrite(PIN_ON, HIGH);
+  } else {
+    digitalWrite(PIN_ON, LOW);          // aucun bouton : hacheur désactivé
+  }
 
-  lcd.setCursor(0, 1);
-  lcd.printf("Valeur: %4d", val);   // %4d efface les anciens chiffres
-
-  delay(200);
+  Serial.println(rapportcycl);
+  delay(100);
 }
